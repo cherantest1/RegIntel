@@ -14,7 +14,7 @@ team and official sources before making compliance decisions.
 - Maps each product to up to 20 CE-marking-relevant standards (`data/seed_standards.json`), flagging which ones are cybersecurity-related.
 - Daily job (`backend/run_daily.py`):
   - Checks each standard's recognition status via the FDA Recognized Consensus Standards database.
-  - Pulls public medical device news RSS feeds (FDA, MassDevice, MedTech Dive) and the EU MDCG guidance list, keyword-matching against tracked standards.
+  - Pulls public medical device news RSS feeds (FDA, MassDevice, MedTech Dive, Fierce Biotech's Medtech section, MedTech Intelligence — add more in `backend/config.py`'s `NEWS_FEEDS`) and the EU MDCG guidance list, keyword-matching against tracked standards. For actual matches, it fetches the full article page (not just the RSS blurb) for richer context before summarizing.
   - Detects changes vs. the last snapshot and raises alerts.
   - Uses the Google Gemini API (free tier) to turn each raw change into a short plain-English "why this matters" summary with a High/Medium/Low relevance rating. If no API key is set, falls back to a templated summary — the demo runs fully for free either way.
 - Streamlit dashboard (`frontend/app.py`) shows, per product: the standards table with status, and a live alerts feed.
@@ -94,11 +94,25 @@ Run the daily fetch/alert pipeline manually:
 python -m backend.run_daily
 ```
 
-Run it on an automatic daily schedule (keep this process running):
+Run it on an automatic daily schedule at 6:00 AM IST — two options:
 
+**Option A: keep a terminal open** (simplest, but stops if you close the window or log off):
 ```bash
 python -m backend.scheduler
 ```
+
+**Option B: Windows Task Scheduler** (recommended — runs even after reboot, no window needed):
+1. Open **Task Scheduler** (search for it in the Start menu).
+2. Click **Create Basic Task** → name it `RegIntel Daily Run` → Next.
+3. Trigger: **Daily** → set start time to **6:00:00 AM** → Next.
+4. Action: **Start a program** → Next.
+5. Program/script: the full path to your venv's Python, e.g.
+   `C:\RegIntel\RegIntel\.venv\Scripts\python.exe`
+6. Add arguments: `-m backend.run_daily`
+7. Start in: `C:\RegIntel\RegIntel` (this matters — it's how the script finds its own files)
+8. Finish, then right-click the new task → **Run** once to test it immediately.
+
+Either way, the dashboard's "Recent alerts" section shows *when* it last ran and what it found — no need to run anything manually to check.
 
 Run tests:
 

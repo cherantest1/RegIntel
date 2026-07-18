@@ -15,6 +15,7 @@ Steps:
 import json
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -27,6 +28,7 @@ from backend.fetchers import fda_standards, news_rss, eu_mdr  # noqa: E402
 
 def run():
     started = time.time()
+    started_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     db.init_db()
     db.load_seed_into_db(force=False)
 
@@ -51,6 +53,24 @@ def run():
     news_alerts = process_news_matches(news_matches + mdcg_matches)
 
     elapsed = round(time.time() - started, 1)
+
+    # Record when this run happened + a short summary, so the dashboard can
+    # show "last checked at ..." instead of telling the user to run a command.
+    db.set_meta("last_run_at", started_iso)
+    db.set_meta(
+        "last_run_summary",
+        json.dumps(
+            {
+                "checked": checked,
+                "status_alerts": status_alerts,
+                "news_items": len(news_items),
+                "news_alerts": news_alerts,
+                "mdcg_docs": len(mdcg_docs),
+                "elapsed": elapsed,
+            }
+        ),
+    )
+
     print(
         f"[run_daily] checked={checked} standards | "
         f"status_alerts={status_alerts} | news_items={len(news_items)} | "

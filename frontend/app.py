@@ -13,8 +13,11 @@ If the DB hasn't been initialized yet, this page will do it automatically
 (safe / idempotent) so `streamlit run` works standalone without a separate
 init step.
 """
+import json
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -24,7 +27,37 @@ import streamlit as st
 from backend import db
 from backend.config import STATUS_STABLE, STATUS_UNDER_REVISION, STATUS_WITHDRAWN, STATUS_UPDATED
 
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _format_last_run() -> str:
+    """Human-readable 'last checked' line from pipeline_meta, converted to IST."""
+    last_run_at = db.get_meta("last_run_at")
+    if not last_run_at:
+        return "Not yet run — no automatic check has completed."
+
+    try:
+        dt = datetime.fromisoformat(last_run_at).astimezone(IST)
+        when = dt.strftime("%d %b %Y, %I:%M %p IST")
+    except ValueError:
+        when = last_run_at
+
+    summary_raw = db.get_meta("last_run_summary")
+    if summary_raw:
+        s = json.loads(summary_raw)
+        return (
+            f"Last checked: {when} — {s.get('checked', '?')} standards checked, "
+            f"{s.get('status_alerts', 0)} status alerts, {s.get('news_alerts', 0)} news alerts."
+        )
+    return f"Last checked: {when}"
+
 st.set_page_config(page_title="RegIntel — Medical Device Standards Radar", layout="wide")
+
+# Auto-refresh the browser page periodically so it picks up new data from the
+# nightly run without a manual reload. Adjust the interval as you like —
+# 1800s = 30 min is a reasonable default for a once-a-day data refresh.
+AUTO_REFRESH_SECONDS = 1800
+st.markdown(f'<meta http-equiv="refresh" content="{AUTO_REFRESH_SECONDS}">', unsafe_allow_html=True)
 
 db.init_db()
 db.load_seed_into_db(force=False)
@@ -48,11 +81,7 @@ def relevance_badge(rel: str) -> str:
     return f"{RELEVANCE_COLORS.get(rel, '⚪')} {rel}"
 
 
-st.title("🩺 RegIntel — Medical Device Regulatory Intelligence (Demo)")
-st.caption(
-    "CE marking (EU MDR 2017/745) focus · ISO / IEC / ASTM standards · "
-    "cybersecurity flagged where applicable · demo data, not a compliance system of record"
-)
+st.title("🩺 Medical Device Regulatory Intelligence (Demo)")
 
 all_standards = db.get_all_standards()
 if not all_standards:
@@ -102,12 +131,13 @@ else:
 st.divider()
 
 st.subheader("🔔 Recent alerts")
+st.caption(_format_last_run())
 tab_product, tab_all = st.tabs([f"{selected_product} only", "All products"])
 
 with tab_product:
     alerts = db.get_alerts_for_product(product_id, limit=50) if product_id else []
     if not alerts:
-        st.info("No alerts recorded yet for this product. Run `python -m backend.run_daily` to check for updates.")
+        st.info("No alerts for this product yet.")
     for a in alerts:
         with st.container(border=True):
             st.markdown(
@@ -122,7 +152,7 @@ with tab_product:
 with tab_all:
     all_alerts = db.get_recent_alerts(limit=100)
     if not all_alerts:
-        st.info("No alerts recorded yet. Run `python -m backend.run_daily` to check for updates.")
+        st.info("No alerts recorded yet.")
     for a in all_alerts:
         with st.container(border=True):
             st.markdown(

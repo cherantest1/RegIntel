@@ -75,6 +75,11 @@ def init_db():
                 acknowledged INTEGER DEFAULT 0
             );
 
+            CREATE TABLE IF NOT EXISTS pipeline_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT
+            );
+
             CREATE INDEX IF NOT EXISTS idx_alerts_detected_at ON alerts(detected_at);
             CREATE INDEX IF NOT EXISTS idx_standards_product ON standards(product_id);
             """
@@ -243,3 +248,21 @@ def get_alerts_for_product(product_id: str, limit: int = 50):
             (product_id, limit),
         ).fetchall()
         return [dict(r) for r in rows]
+
+
+def set_meta(key: str, value: str):
+    """Store a small piece of pipeline metadata, e.g. last_run_at, last_run_summary."""
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO pipeline_meta (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value=excluded.value
+            """,
+            (key, value),
+        )
+
+
+def get_meta(key: str, default=None):
+    with get_conn() as conn:
+        row = conn.execute("SELECT value FROM pipeline_meta WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else default

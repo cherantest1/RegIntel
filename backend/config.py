@@ -32,12 +32,22 @@ USER_AGENT = "RegIntel-Demo/0.1 (regulatory intelligence demo; contact: repo own
 # --- News RSS sources --------------------------------------------------
 # NOTE: these are public RSS feeds. URLs occasionally change upstream —
 # if a feed stops returning entries, check the publisher's site for the
-# current feed URL and update below.
+# current feed URL and update below. Each URL below was manually verified
+# live (returned application/rss+xml) as of July 2026.
 NEWS_FEEDS = {
     "FDA Medical Devices": "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/medical-devices/rss.xml",
     "MassDevice": "https://www.massdevice.com/feed/",
     "MedTech Dive": "https://www.medtechdive.com/feeds/news/",
+    "Fierce Biotech (Medtech)": "https://www.fiercebiotech.com/rss/medtech/xml",
+    "MedTech Intelligence": "https://medtechintelligence.com/feed/",
 }
+
+# When a news item's title/summary matches a tracked standard's keywords, we
+# fetch the full article page (not just the RSS summary snippet) to give the
+# Gemini summarizer richer context. This only happens for actual matches, not
+# every article, to keep request volume reasonable. Set to 0 to disable and
+# only ever use the RSS title/summary.
+MAX_ARTICLE_CHARS = 3000
 
 # --- FDA Recognized Consensus Standards (public web search form) -------
 FDA_STANDARDS_SEARCH_URL = "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfStandards/results.cfm"
