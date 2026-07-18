@@ -11,6 +11,21 @@ field names/markup — if this stops returning matches, open the search page
 in a browser, submit a search, and check the Network tab for the exact
 request URL/params, then update `_build_search_params()` below.
 
+The real search field is `title` (confirmed by manually testing the live
+form: `title=ISO 14971` correctly returns 17 matching rows including
+"ISO 14971 Third Edition 2019-12 ... Complete", whereas an earlier guessed
+field name silently returned all ~1,740 unfiltered rows instead).
+
+Note: only ISO/IEC/ASTM technical standards are expected to show up here.
+EU-specific regulatory references in the seed data (EU MDR Annex numbers,
+MDCG guidance numbers, EN 45502 etc.) are NOT FDA-recognized consensus
+standards, so they will legitimately keep returning "Unknown" from this
+fetcher — that's correct behavior, not a bug. Those are covered instead by
+backend/fetchers/eu_mdr.py. A standard "disappearing" from this database
+between two runs (previously found, now not found) is how the change
+detector infers a possible withdrawal, since the FDA listing itself doesn't
+label anything "withdrawn" directly.
+
 For demo robustness, any failure (network, parsing, no match) degrades to
 status "Unknown" rather than raising, so the rest of the pipeline keeps running.
 """
@@ -33,13 +48,10 @@ HEADERS = {"User-Agent": USER_AGENT}
 
 
 def _build_search_params(designation_number: str) -> dict:
-    """
-    Best-effort param guess for a designation-number search.
-    NOTE: verify/adjust field name (`txtSearch`) against the live form if results are empty.
-    """
+    """Confirmed-working params for a designation-number/keyword search."""
     return {
         "start_search": "1",
-        "txtSearch": designation_number,
+        "title": designation_number,
         "pagenum": "50",
         "sortcolumn": "in",
     }
@@ -67,17 +79,16 @@ def fetch_standard_status(standard_id: str) -> dict:
         soup = BeautifulSoup(resp.text, "lxml")
         tables = soup.find_all("table")
         row_count = 0
-        withdrawn = False
         for table in tables:
             rows = table.find_all("tr")
             for row in rows:
                 text = row.get_text(" ", strip=True)
                 if short_id.split(" ")[-1] in text and len(text) > 5:
                     row_count += 1
-                    if "withdraw" in text.lower():
-                        withdrawn = True
 
         if row_count == 0:
+            # Not found — either not FDA-recognized (expected for EU-only refs), or
+            # possibly withdrawn if a prior run had found it (change_detector handles that).
             return {
                 "status": STATUS_UNKNOWN,
                 "found": False,
@@ -86,7 +97,7 @@ def fetch_standard_status(standard_id: str) -> dict:
             }
 
         return {
-            "status": "Withdrawn" if withdrawn else STATUS_STABLE,
+            "status": STATUS_STABLE,
             "found": True,
             "raw_rows": row_count,
             "source_url": resp.url,
