@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/snapshots/*.db
+data/snapshots/*.db-journal
+!data/snapshots/.gitkeep
+.DS_Store

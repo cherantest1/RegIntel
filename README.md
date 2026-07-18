@@ -1,0 +1,128 @@
+# RegIntel — Medical Device Regulatory Intelligence (Demo)
+
+A demo tool that tracks ISO/IEC/ASTM standards and CE-marking-relevant EU
+regulations for three sample medical device products — **Infusion Pump**,
+**Implantable Pacemaker**, and **Implantable Stent** — and surfaces upcoming
+or recent changes on a Streamlit dashboard.
+
+This is a proof-of-concept, not a validated regulatory system of record.
+Always confirm standard status and applicability with your regulatory/quality
+team and official sources before making compliance decisions.
+
+## What it does
+
+- Maps each product to up to 20 CE-marking-relevant standards (`data/seed_standards.json`), flagging which ones are cybersecurity-related.
+- Daily job (`backend/run_daily.py`):
+  - Checks each standard's recognition status via the FDA Recognized Consensus Standards database.
+  - Pulls public medical device news RSS feeds (FDA, MassDevice, MedTech Dive) and the EU MDCG guidance list, keyword-matching against tracked standards.
+  - Detects changes vs. the last snapshot and raises alerts.
+  - Uses the Claude API to turn each raw change into a short plain-English "why this matters" summary with a High/Medium/Low relevance rating.
+- Streamlit dashboard (`frontend/app.py`) shows, per product: the standards table with status, and a live alerts feed.
+
+## Architecture
+
+```
+Seed mapping (JSON) ─┐
+                      ├─> Fetchers (FDA / RSS / EU MDCG) ─> Change Detector ─> Claude Summarizer ─> SQLite ─> Streamlit
+Daily scheduler ──────┘
+```
+
+## Project structure
+
+```
+RegIntel/
+├── data/
+│   ├── seed_standards.json   # product -> standards mapping (CE marking scope)
+│   └── snapshots/            # SQLite DB + daily snapshots (gitignored)
+├── backend/
+│   ├── config.py              # paths, env vars, feed URLs, status constants
+│   ├── db.py                  # SQLite schema + read/write helpers
+│   ├── fetchers/
+│   │   ├── fda_standards.py   # FDA recognized consensus standards status
+│   │   ├── news_rss.py        # public regulatory/medtech news RSS
+│   │   └── eu_mdr.py          # EU MDCG guidance document list
+│   ├── change_detector.py     # diff logic -> alerts
+│   ├── claude_summarizer.py   # Claude API: summary + relevance rating
+│   ├── run_daily.py           # orchestrates one full daily run
+│   └── scheduler.py           # APScheduler wrapper (runs run_daily on a cron)
+├── frontend/
+│   └── app.py                 # Streamlit dashboard
+├── scripts/
+│   └── init_db.py             # one-time/repeatable DB bootstrap
+├── tests/
+│   └── test_change_detector.py
+├── requirements.txt
+└── .env.example
+```
+
+## Setup
+
+```bash
+git clone https://github.com/cherantest1/RegIntel.git
+cd RegIntel
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env         # then add your ANTHROPIC_API_KEY
+python -m scripts.init_db
+```
+
+## Running
+
+Run the dashboard (auto-initializes the DB if needed):
+
+```bash
+streamlit run frontend/app.py
+```
+
+Run the daily fetch/alert pipeline manually:
+
+```bash
+python -m backend.run_daily
+```
+
+Run it on an automatic daily schedule (keep this process running):
+
+```bash
+python -m backend.scheduler
+```
+
+Run tests:
+
+```bash
+pip install pytest
+pytest tests/ -v
+```
+
+## Notes / limitations (demo scope)
+
+- ISO/IEC/ASTM standard **full text** is paywalled — this demo tracks public
+  *status/metadata* signals (FDA recognized-standards DB, EU MDCG guidance,
+  news mentions), not full standard content.
+- The FDA and EU scrapers target public HTML pages without documented APIs;
+  if either site changes its markup, the corresponding fetcher degrades to
+  "Unknown" status rather than crashing the pipeline — check
+  `backend/fetchers/*.py` docstrings if you need to fix a selector.
+- News matching is simple keyword substring matching, not semantic — expect
+  some false positives/negatives; the Claude summarization step is meant to
+  help a human quickly judge real relevance.
+- No authentication/multi-user support — this is a local/demo single-user tool.
+
+## Adding/editing tracked standards
+
+Edit `data/seed_standards.json` and re-run `python -m scripts.init_db` (safe —
+uses `INSERT OR IGNORE`, existing statuses are preserved). Set `force=True` in
+`db.load_seed_into_db()` if you want title/category/keyword edits to overwrite
+existing rows.
+
+## Git tips (avoiding the mess we hit last time)
+
+- Always run `git clone <url> <target-folder>` with an explicit target folder
+  name, or `cd` into the destination folder *first* before cloning without one —
+  otherwise git creates a nested subfolder named after the repo (e.g.
+  `C:\RegIntel\RegIntel`), which is easy to lose track of.
+- Prefer plain `git add / commit / push` from a terminal over IDE
+  Source-Control "Sync"/rebase buttons until the repo has a stable initial
+  history — auto-rebase-on-pull settings can leave a repo mid-rebase if a
+  conflict occurs, which corrupts nothing permanently but blocks all git
+  commands until resolved with `git rebase --abort` or `git merge --abort`.
