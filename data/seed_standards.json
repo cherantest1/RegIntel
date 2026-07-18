@@ -2,8 +2,9 @@
   "_meta": {
     "description": "Seed mapping of medical device products to applicable CE-marking-relevant standards (EU MDR 2017/745 scope). Demo data only — verify against your Notified Body / regulatory team before real use.",
     "scope": "CE marking (EU MDR 2017/745)",
-    "max_standards_per_product": 20,
-    "last_reviewed": "2026-07-15"
+    "max_standards_per_product": 22,
+    "note": "Bumped from 20 to 22 to include PFAS (REACH) and PPWR — both actively evolving EU regulations as of 2026, included for higher odds of catching real news/changes in the demo.",
+    "last_reviewed": "2026-07-18"
   },
   "products": [
     {
@@ -30,7 +31,9 @@
         {"standard_id": "ISO 11607-1:2019", "title": "Packaging for terminally sterilized medical devices — Part 1", "category": "Packaging", "cybersecurity_relevant": false, "keywords": ["ISO 11607"]},
         {"standard_id": "IEC 62133-2:2017", "title": "Secondary cells and batteries containing alkaline or other non-acid electrolytes — Safety requirements for portable applications", "category": "Battery Safety", "cybersecurity_relevant": false, "keywords": ["IEC 62133", "battery safety portable"]},
         {"standard_id": "EU MDR 2017/745 Annex I", "title": "General Safety and Performance Requirements (GSPR)", "category": "Regulation", "cybersecurity_relevant": true, "keywords": ["MDR Annex I", "GSPR"]},
-        {"standard_id": "MDCG 2019-16", "title": "Guidance on Cybersecurity for medical devices", "category": "Cybersecurity", "cybersecurity_relevant": true, "keywords": ["MDCG 2019-16", "cybersecurity guidance MDR"]}
+        {"standard_id": "MDCG 2019-16", "title": "Guidance on Cybersecurity for medical devices", "category": "Cybersecurity", "cybersecurity_relevant": true, "keywords": ["MDCG 2019-16", "cybersecurity guidance MDR"]},
+        {"standard_id": "EU REACH PFAS Restriction (Proposed)", "title": "Proposed EU-wide restriction on per- and polyfluoroalkyl substances (PFAS) under REACH — affects fluoropolymer materials (e.g. PTFE) used in tubing, catheters and seals", "category": "Chemical/Environmental Regulation", "cybersecurity_relevant": false, "keywords": ["PFAS", "REACH restriction", "per- and polyfluoroalkyl", "forever chemicals", "ECHA PFAS"]},
+        {"standard_id": "EU PPWR (Regulation (EU) 2025/40)", "title": "Packaging and Packaging Waste Regulation — recyclability, labeling and EPR requirements for device packaging placed on the EU market, applicable from Aug 2026", "category": "Packaging/Environmental Regulation", "cybersecurity_relevant": false, "keywords": ["PPWR", "Packaging and Packaging Waste Regulation", "2025/40", "packaging waste regulation"]}
       ]
     },
     {
@@ -57,7 +60,9 @@
         {"standard_id": "ISO 14155:2020", "title": "Clinical investigation of medical devices for human subjects — Good clinical practice", "category": "Clinical", "cybersecurity_relevant": false, "keywords": ["ISO 14155"]},
         {"standard_id": "ETSI EN 301 839", "title": "Ultra Low Power Active Medical Implants (ULP-AMI) and Peripherals — Radio equipment", "category": "Wireless Telemetry", "cybersecurity_relevant": true, "keywords": ["EN 301 839", "medical implant communication"]},
         {"standard_id": "EU MDR 2017/745 Annex VIII", "title": "Classification Rules (implantable, Class III)", "category": "Regulation", "cybersecurity_relevant": false, "keywords": ["MDR Annex VIII"]},
-        {"standard_id": "MDCG 2019-16", "title": "Guidance on Cybersecurity for medical devices", "category": "Cybersecurity", "cybersecurity_relevant": true, "keywords": ["MDCG 2019-16"]}
+        {"standard_id": "MDCG 2019-16", "title": "Guidance on Cybersecurity for medical devices", "category": "Cybersecurity", "cybersecurity_relevant": true, "keywords": ["MDCG 2019-16"]},
+        {"standard_id": "EU REACH PFAS Restriction (Proposed)", "title": "Proposed EU-wide restriction on per- and polyfluoroalkyl substances (PFAS) under REACH — affects fluoropolymer materials (e.g. PTFE) used in lead insulation and header seals", "category": "Chemical/Environmental Regulation", "cybersecurity_relevant": false, "keywords": ["PFAS", "REACH restriction", "per- and polyfluoroalkyl", "forever chemicals", "ECHA PFAS"]},
+        {"standard_id": "EU PPWR (Regulation (EU) 2025/40)", "title": "Packaging and Packaging Waste Regulation — recyclability, labeling and EPR requirements for device packaging placed on the EU market, applicable from Aug 2026", "category": "Packaging/Environmental Regulation", "cybersecurity_relevant": false, "keywords": ["PPWR", "Packaging and Packaging Waste Regulation", "2025/40", "packaging waste regulation"]}
       ]
     },
     {
@@ -84,7 +89,9 @@
         {"standard_id": "ISO 14155:2020", "title": "Clinical investigation of medical devices for human subjects — Good clinical practice", "category": "Clinical", "cybersecurity_relevant": false, "keywords": ["ISO 14155"]},
         {"standard_id": "ISO 11607-1:2019", "title": "Packaging for terminally sterilized medical devices — Part 1", "category": "Packaging", "cybersecurity_relevant": false, "keywords": ["ISO 11607"]},
         {"standard_id": "EU MDR 2017/745 Annex VIII", "title": "Classification Rules (implantable, Class III)", "category": "Regulation", "cybersecurity_relevant": false, "keywords": ["MDR Annex VIII"]},
-        {"standard_id": "MDCG 2019-16", "title": "Guidance on Cybersecurity for medical devices", "category": "Cybersecurity", "cybersecurity_relevant": false, "keywords": ["MDCG 2019-16"]}
+        {"standard_id": "MDCG 2019-16", "title": "Guidance on Cybersecurity for medical devices", "category": "Cybersecurity", "cybersecurity_relevant": false, "keywords": ["MDCG 2019-16"]},
+        {"standard_id": "EU REACH PFAS Restriction (Proposed)", "title": "Proposed EU-wide restriction on per- and polyfluoroalkyl substances (PFAS) under REACH — affects fluoropolymer coatings/materials used on stent delivery systems", "category": "Chemical/Environmental Regulation", "cybersecurity_relevant": false, "keywords": ["PFAS", "REACH restriction", "per- and polyfluoroalkyl", "forever chemicals", "ECHA PFAS"]},
+        {"standard_id": "EU PPWR (Regulation (EU) 2025/40)", "title": "Packaging and Packaging Waste Regulation — recyclability, labeling and EPR requirements for device packaging placed on the EU market, applicable from Aug 2026", "category": "Packaging/Environmental Regulation", "cybersecurity_relevant": false, "keywords": ["PPWR", "Packaging and Packaging Waste Regulation", "2025/40", "packaging waste regulation"]}
       ]
     }
   ]
