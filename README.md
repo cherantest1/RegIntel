@@ -121,6 +121,22 @@ pip install pytest
 pytest tests/ -v
 ```
 
+## Deploying a public demo (Streamlit Community Cloud)
+
+To share a live link with others without them needing to install anything:
+
+1. Go to **share.streamlit.io** and sign in with GitHub.
+2. Click **Create app** → pick this repo → branch `main` → main file path `frontend/app.py` → **Deploy**.
+3. Once it's up, go to the app's **Settings → Secrets** and paste:
+   ```toml
+   GEMINI_API_KEY = "your_api_key_here"
+   GEMINI_MODEL = "gemini-2.5-flash"
+   ```
+   (a template is at `.streamlit/secrets.toml.example` — never commit a real secrets file). You can also just leave this out entirely; the demo still runs with templated summaries instead of Gemini-generated ones.
+4. You'll get a public URL like `https://your-app-name.streamlit.app`.
+
+**Data freshness on a public deployment:** Community Cloud's free tier has no persistent background scheduler (unlike your own machine with Task Scheduler), and its storage isn't guaranteed to survive container restarts. To handle this, the app checks on load whether its data is more than 20 hours old and automatically runs the full check (FDA, EU MDCG, news feeds) inline if so — visitors might see a "running a fresh check..." spinner for up to a minute on a cold app, but the demo stays self-updating without extra infrastructure. There's also a manual **🔄 Refresh now** button on the page for on-demand updates (handy right before showing the demo to someone).
+
 ## Notes / limitations (demo scope)
 
 - ISO/IEC/ASTM standard **full text** is paywalled — this demo tracks public

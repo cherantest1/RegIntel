@@ -14,8 +14,9 @@ If the DB hasn't been initialized yet, this page will do it automatically
 init step.
 """
 import json
+import os
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -24,10 +25,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd
 import streamlit as st
 
-from backend import db
-from backend.config import STATUS_STABLE, STATUS_UNDER_REVISION, STATUS_WITHDRAWN, STATUS_UPDATED
+# Bridge Streamlit Community Cloud's secrets manager into plain env vars,
+# BEFORE importing anything from backend (backend.config reads os.getenv(...)
+# at import time). Locally this is a no-op — st.secrets just won't have
+# anything set and .env / python-dotenv handles it instead. On Community
+# Cloud, paste your GEMINI_API_KEY into the app's "Secrets" settings and it
+# lands here automatically.
+try:
+    for _key in ("GEMINI_API_KEY", "GEMINI_MODEL", "FETCH_DELAY_SECONDS"):
+        if _key in st.secrets:
+            os.environ[_key] = str(st.secrets[_key])
+except Exception:  # noqa: BLE001 - no secrets.toml locally is expected, not an error
+    pass
+
+from backend import db  # noqa: E402
+from backend.config import STATUS_STABLE, STATUS_UNDER_REVISION, STATUS_WITHDRAWN, STATUS_UPDATED  # noqa: E402
+from backend.run_daily import run as run_daily_pipeline  # noqa: E402
 
 IST = ZoneInfo("Asia/Kolkata")
+STALE_AFTER_HOURS = 20  # auto-refresh data if older than this (mainly for public/hosted deployments)
 
 
 def _format_last_run() -> str:
@@ -61,6 +77,40 @@ st.markdown(f'<meta http-equiv="refresh" content="{AUTO_REFRESH_SECONDS}">', uns
 
 db.init_db()
 db.load_seed_into_db(force=False)
+
+
+def _hours_since_last_run() -> float:
+    last_run_at = db.get_meta("last_run_at")
+    if not last_run_at:
+        return float("inf")
+    try:
+        dt = datetime.fromisoformat(last_run_at)
+        return (datetime.now(timezone.utc) - dt).total_seconds() / 3600
+    except ValueError:
+        return float("inf")
+
+
+# Auto-refresh data once per browser session if it's stale (missing or older
+# than STALE_AFTER_HOURS). This matters most for a publicly hosted deployment
+# (e.g. Streamlit Community Cloud) that has no persistent background
+# scheduler of its own — it makes the demo self-updating for visitors even
+# without Task Scheduler / backend.scheduler running anywhere.
+if "auto_refresh_attempted" not in st.session_state:
+    st.session_state.auto_refresh_attempted = True
+    if _hours_since_last_run() > STALE_AFTER_HOURS:
+        with st.spinner("Data is stale — running a fresh check (FDA, EU MDCG, news feeds)... this can take ~1 minute."):
+            try:
+                run_daily_pipeline()
+            except Exception as exc:  # noqa: BLE001 - never let a bad refresh break the page
+                st.warning(f"Automatic refresh failed, showing existing data. ({exc})")
+
+if st.button("🔄 Refresh now"):
+    with st.spinner("Running a fresh check (FDA, EU MDCG, news feeds)... this can take ~1 minute."):
+        try:
+            run_daily_pipeline()
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Refresh failed: {exc}")
+    st.rerun()
 
 STATUS_COLORS = {
     STATUS_STABLE: "🟢",
