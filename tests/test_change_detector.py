@@ -4,8 +4,8 @@ Basic unit tests for the change-detection logic. Run with:
 
 Uses a temporary SQLite DB (monkeypatched) so tests never touch the real
 data/snapshots/regintel.db, and never call out to the network or a real
-Claude API key (claude_summarizer falls back to a templated summary when
-ANTHROPIC_API_KEY is unset, which is the default in a clean test environment).
+Gemini API key (claude_summarizer falls back to a templated summary when
+GEMINI_API_KEY is unset, which is the default in a clean test environment).
 """
 import sys
 from pathlib import Path

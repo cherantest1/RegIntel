@@ -19,9 +19,10 @@ DB_PATH = SNAPSHOTS_DIR / "regintel.db"
 
 SNAPSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 
-# --- Claude API ----------------------------------------------------------
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5")
+# --- Gemini API (free tier) ----------------------------------------------
+# Get a free key at https://aistudio.google.com/apikey
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 # --- Fetcher behavior ------------------------------------------------------
 FETCH_DELAY_SECONDS = float(os.getenv("FETCH_DELAY_SECONDS", "1"))

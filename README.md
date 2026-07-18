@@ -16,7 +16,7 @@ team and official sources before making compliance decisions.
   - Checks each standard's recognition status via the FDA Recognized Consensus Standards database.
   - Pulls public medical device news RSS feeds (FDA, MassDevice, MedTech Dive) and the EU MDCG guidance list, keyword-matching against tracked standards.
   - Detects changes vs. the last snapshot and raises alerts.
-  - Uses the Claude API to turn each raw change into a short plain-English "why this matters" summary with a High/Medium/Low relevance rating.
+  - Uses the Google Gemini API (free tier) to turn each raw change into a short plain-English "why this matters" summary with a High/Medium/Low relevance rating. If no API key is set, falls back to a templated summary — the demo runs fully for free either way.
 - Streamlit dashboard (`frontend/app.py`) shows, per product: the standards table with status, and a live alerts feed.
 
 ## Architecture
@@ -42,7 +42,7 @@ RegIntel/
 │   │   ├── news_rss.py        # public regulatory/medtech news RSS
 │   │   └── eu_mdr.py          # EU MDCG guidance document list
 │   ├── change_detector.py     # diff logic -> alerts
-│   ├── claude_summarizer.py   # Claude API: summary + relevance rating
+│   ├── claude_summarizer.py   # Gemini API (free tier): summary + relevance rating — filename is historical, see file docstring
 │   ├── run_daily.py           # orchestrates one full daily run
 │   └── scheduler.py           # APScheduler wrapper (runs run_daily on a cron)
 ├── frontend/
@@ -63,9 +63,22 @@ cd RegIntel
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env         # then add your ANTHROPIC_API_KEY
+cp .env.example .env         # then add your GEMINI_API_KEY (free — see below), or leave it blank
 python -m scripts.init_db
 ```
+
+### Getting a free Gemini API key (optional)
+
+The Claude summarization step is fully optional — leave `GEMINI_API_KEY` blank
+in `.env` and the demo still runs end-to-end with templated (non-LLM) summaries.
+
+To get real LLM-generated summaries at no cost:
+1. Go to https://aistudio.google.com/apikey and sign in with a Google account.
+2. Click **Create API key**, copy it.
+3. Paste it into `.env` as `GEMINI_API_KEY=...`.
+
+The free tier covers Gemini's Flash models (the default here), which is plenty
+for this demo's volume (60 standards + a handful of news items, once a day).
 
 ## Running
 
